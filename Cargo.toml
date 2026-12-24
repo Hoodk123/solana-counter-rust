@@ -1,0 +1,15 @@
+[package]
+name = "solana_counter"
+version = "0.1.0"
+edition = "2024"
+description = "A beginner-friendly Solana counter program in Rust, with a visual demo"
+
+[lib]
+# "cdylib" is what Solana loads. "lib" lets our tests and the visual use the same code.
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+solana-program = "3.0.0"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))', 'cfg(feature, values("custom-heap", "custom-panic"))'] }

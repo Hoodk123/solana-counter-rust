@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solana counter, run by Rust</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink:#22201d; --soft:#69635b; --line:#d8d2c8; --rust:#b7410e; --blue:#1d5f8a; --green:#23704a; }
+  * { box-sizing:border-box }
+  body { margin:0; background:#faf8f4; color:var(--ink); font:16px/1.5 system-ui,sans-serif }
+  main { max-width:920px; margin:auto; padding:32px 20px }
+  h1 { margin:0; font-size:28px } h2 { font-size:17px; margin:0 0 10px }
+  p { margin:4px 0 0; color:var(--soft) }
+  .top { display:grid; grid-template-columns:1fr 1fr; gap:36px; margin:28px 0; align-items:center }
+  #count { font-size:120px; line-height:1; font-weight:700; color:var(--rust); overflow-wrap:anywhere }
+  fieldset { border:0; padding:0; margin:0 0 14px } legend { font-weight:600; padding:0; margin-bottom:6px }
+  label { margin-right:18px }
+  button { font:inherit; padding:9px 15px; margin:0 6px 8px 0; border:1px solid var(--ink); border-radius:6px; background:#fff; color:var(--ink); cursor:pointer }
+  button:hover { background:#efe9df } button:focus-visible { outline:3px solid var(--blue); outline-offset:2px }
+  #result { min-height:54px; padding:12px 14px; border-radius:6px; background:#efe9df; font-weight:600 }
+  #result.ok { background:#dcefe4; color:#124a2e } #result.bad { background:#f8dfd6; color:#7d2706 }
+  section { border-top:1px solid var(--line); padding:22px 0 }
+  #bytes { display:flex; flex-wrap:wrap; gap:4px; margin-top:12px }
+  .byte { width:36px; padding:5px 0; text-align:center; border-radius:4px; color:#fff; font:13px ui-monospace,monospace }
+  .flag { background:var(--green) } .owner { background:var(--blue) } .num { background:var(--rust) }
+  .byte.changed { outline:3px solid var(--ink) }
+  .key { display:inline-block; padding:1px 8px; border-radius:4px; color:#fff; font-size:14px; margin-right:6px }
+  ol { margin:0; padding-left:24px } li.bad { color:#7d2706 }
+  @media (max-width:640px) { .top { grid-template-columns:1fr } #count { font-size:84px } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Solana counter, run by Rust</h1>
+  <p>Each button runs the real Rust program on your computer. No wallet or real money is involved.</p>
+
+  <div class="top">
+    <div><h2>Count</h2><div id="count">–</div></div>
+    <div>
+      <fieldset><legend>Who is signing?</legend>
+        <label><input type="radio" name="user" value="alice" checked> Alice</label>
+        <label><input type="radio" name="user" value="bob"> Bob</label>
+      </fieldset>
+      <button data-ix="0">Create counter</button><button data-ix="1">Add 1</button><button data-ix="2">Take away 1</button><button id="reset">Start over</button>
+      <div id="result" role="status">Create the counter to begin.</div>
+    </div>
+  </div>
+
+  <section>
+    <h2>What Solana would store: 41 bytes</h2>
+    <span class="key flag">created?</span><span class="key owner">owner</span><span class="key num">count</span>
+    <div id="bytes"></div>
+    <p>Bytes that just changed have a dark outline.</p>
+  </section>
+  <section><h2>History</h2><ol id="history"></ol></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const names = ["Create counter", "Add 1", "Take away 1"];
+const reasons = {
+  IncorrectAuthority: "Only the person who created the counter can change it.",
+  AccountAlreadyInitialized: "This counter already exists.",
+  UninitializedAccount: "Create the counter first.",
+  ArithmeticOverflow: "The count cannot go below zero or past its maximum.",
+};
+let previous = null;
+
+function draw(state) {
+  $("count").textContent = state.count ?? "–";
+  $("bytes").replaceChildren(...state.bytes.map((value, i) => {
+    const box = document.createElement("span");
+    box.className = "byte " + (i === 0 ? "flag" : i < 33 ? "owner" : "num");
+    if (previous && previous[i] !== value) box.className += " changed";
+    box.textContent = value;
+    return box;
+  }));
+  previous = state.bytes;
+}
+function show(text, kind) { $("result").textContent = text; $("result").className = kind; }
+
+async function call(path, method = "POST") {
+  try {
+    const state = await (await fetch(path, { method })).json();
+    draw(state);
+    return state;
+  } catch {
+    show("Cannot reach the Rust program. Is it still running in your terminal?", "bad");
+  }
+}
+document.querySelectorAll("[data-ix]").forEach(button => button.onclick = async () => {
+  const user = document.querySelector("[name=user]:checked").value;
+  const state = await call(`/${user}/${button.dataset.ix}`);
+  if (!state) return;
+  const ok = state.result === "ok";
+  show(ok ? "Rust accepted it." : `Rust rejected it: ${reasons[state.result] ?? ""} (${state.result})`, ok ? "ok" : "bad");
+  const item = document.createElement("li");
+  item.className = ok ? "" : "bad";
+  item.textContent = `${user === "alice" ? "Alice" : "Bob"}: ${names[button.dataset.ix]} → ${ok ? "count is " + state.count : state.result}`;
+  $("history").append(item);
+});
+$("reset").onclick = async () => {
+  previous = null;
+  if (await call("/reset")) { $("history").replaceChildren(); show("Create the counter to begin.", ""); }
+};
+call("/state", "GET");
+</script>
+</body>
+</html>
