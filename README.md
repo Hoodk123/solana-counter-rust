@@ -89,8 +89,17 @@ cd onchain-test
 cargo test
 ```
 
+## Live on devnet
+
+The program is deployed on devnet, Solana's free test network:
+
+- [Program `4vBFaEiaXoyaQjBhhRNvPkFCvPwR5vPPCDfeSVRkmDDJ`](https://explorer.solana.com/address/4vBFaEiaXoyaQjBhhRNvPkFCvPwR5vPPCDfeSVRkmDDJ?cluster=devnet)
+- [Transaction that created a counter](https://explorer.solana.com/tx/4EGQzx5Rw2YitPVmT1WaJtnMN6ewTcqP1So5YBr1XFsypDQdwmmHGWeJxoXdoMMnNcJUZQU95gx77Ccn3aeqxCoT?cluster=devnet)
+- [Transaction that added one](https://explorer.solana.com/tx/4BjHF9m8qYRabEUsJANCBPXwhzpC6bzfQbBWaXoqaaAP9tzKNWa7zEkuq9DS5B5mQmShwA7oeDWJM7qkXnvtizJq?cluster=devnet)
+
+Devnet can be reset from time to time, so these links may stop working.
+
 ## Status
 
-This is a learning project. It has not been security audited or deployed to a
-public Solana network. The next step is to deploy it to devnet, Solana's free
-test network.
+This is a learning project. It has not been security audited, and it has not
+been deployed to mainnet, where real money is used.
